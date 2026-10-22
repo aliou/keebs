@@ -170,7 +170,7 @@ build targets:
 
 ## Notable config: eager debounce
 
-Both the Mirage and NEO65 aliou keymaps set eager per-row debounce in their
+Every active keymap (Mirage, NEO65, DB60) sets eager per-row debounce in its
 `config.h`:
 
 ```c
