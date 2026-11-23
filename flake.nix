@@ -35,11 +35,11 @@
         qmkFirmwareSrc = pkgs.fetchFromGitHub {
           owner = "qmk";
           repo = "qmk_firmware";
-          # Sync of 2026-06-19 (upstream master tip at the time).
-          rev = "85886db43bc3f71d088f4dbc098eba8e552b46b6";
+          # Sync of 2026-11-23 (upstream master tip at the time).
+          rev = "80973aa0b5413e9a5bbbf9293507f39e870f9aa3";
           fetchSubmodules = true;
           # Computed via `nix develop` (lib.fakeHash -> nix printed the value below).
-          hash = "sha256-azt8RQhpx6FRZTjzD9YFB2MCXFbiyrH24cbfOWoCdg8=";
+          hash = "sha256-1GGnrQEGZ9cw8yZMl6aw13fmn28t68Q8cpV0luL07Wo=";
         };
 
         # Apply local patches on top of the fetched firmware. Patches live in
