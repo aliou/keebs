@@ -9,11 +9,16 @@
 #    define WLS_INQUIRY_BAT_TIME 3000
 #endif
 
+#ifndef WLS_RESELECT_INTERVAL
+#    define WLS_RESELECT_INTERVAL 5000
+#endif
+
 #ifndef WLS_KEYBOARD_REPORT_KEYS
 #    define WLS_KEYBOARD_REPORT_KEYS KEYBOARD_REPORT_KEYS
 #endif
 
 static uint8_t wls_devs = DEVS_USB;
+static uint32_t wls_select_timer = 0;
 
 void last_matrix_activity_trigger(void);
 
@@ -51,7 +56,7 @@ void wireless_send_keyboard(report_keyboard_t *report) {
     uint8_t wls_report_kb[MD_SND_CMD_KB_LEN] = {0};
 
     if (*md_getp_state() != MD_STATE_CONNECTED) {
-        wireless_devs_change(wls_devs, wls_devs, false);
+        wireless_reselect();
         return;
     }
 
@@ -71,7 +76,7 @@ void wireless_send_nkro(report_nkro_t *report) {
 
 #ifdef NKRO_ENABLE
     if (*md_getp_state() != MD_STATE_CONNECTED) {
-        wireless_devs_change(wls_devs, wls_devs, false);
+        wireless_reselect();
         return;
     }
 
@@ -160,7 +165,7 @@ void wireless_send_mouse(report_mouse_t *report) {
     wls_report_mouse_t wls_report_mouse = {0};
 
     if (*md_getp_state() != MD_STATE_CONNECTED) {
-        wireless_devs_change(wls_devs, wls_devs, false);
+        wireless_reselect();
         return;
     }
 
@@ -180,7 +185,7 @@ void wireless_send_extra(report_extra_t *report) {
     uint16_t usage = 0;
 
     if (*md_getp_state() != MD_STATE_CONNECTED) {
-        wireless_devs_change(wls_devs, wls_devs, false);
+        wireless_reselect();
         return;
     }
 
@@ -207,6 +212,12 @@ void wireless_devs_change_user(uint8_t old_devs, uint8_t new_devs, bool reset) {
 void wireless_devs_change_kb(uint8_t old_devs, uint8_t new_devs, bool reset) __attribute__((weak));
 void wireless_devs_change_kb(uint8_t old_devs, uint8_t new_devs, bool reset) {}
 
+void wireless_reselect(void) {
+    if (sync_timer_elapsed32(wls_select_timer) >= WLS_RESELECT_INTERVAL) {
+        wireless_devs_change(wls_devs, wls_devs, false);
+    }
+}
+
 void wireless_devs_change(uint8_t old_devs, uint8_t new_devs, bool reset) {
     bool changed = (old_devs == DEVS_USB) ? (new_devs != DEVS_USB) : (new_devs == DEVS_USB);
 
@@ -222,6 +233,7 @@ void wireless_devs_change(uint8_t old_devs, uint8_t new_devs, bool reset) {
     wls_devs = new_devs;
     last_matrix_activity_trigger();
 
+    wls_select_timer = sync_timer_read32();
     md_devs_change(new_devs, reset);
     wireless_devs_change_kb(old_devs, new_devs, reset);
     wireless_devs_change_user(old_devs, new_devs, reset);

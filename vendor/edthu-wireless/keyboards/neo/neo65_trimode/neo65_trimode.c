@@ -337,6 +337,10 @@ void wireless_send_nkro(report_nkro_t *report) {
         memset(&temp_report_keyboard, 0, sizeof(temp_report_keyboard));
     }
 #endif
+    if (*md_getp_state() != MD_STATE_CONNECTED) {
+        wireless_reselect();
+        return;
+    }
     void wireless_task(void);
     bool smsg_is_busy(void);
     while (smsg_is_busy()) {
