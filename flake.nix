@@ -8,7 +8,7 @@
 #
 #   QMK_HOME       -> the read-only firmware source (fetched below)
 #   QMK_USERSPACE  -> $PWD (your keymaps/ overlay; QMK finds them here)
-#   BUILD_DIR      -> $PWD/.build (intermediates; firmware stays read-only)
+#   BUILD_DIR      -> $PWD/.build/<firmware hash>, set by bin/qmk
 #
 # Build:   qmk compile -kb mode/m256wh -km mirage
 # Build all targets (qmk.json):  qmk userspace-compile
@@ -95,7 +95,6 @@
             echo "  aliou/keebs -- QMK external userspace"
             echo "  QMK_HOME      = ${qmkFirmware}  (read-only pinned firmware)"
             echo "  QMK_USERSPACE = $PWD  (your overlay)"
-            echo "  BUILD_DIR     = $PWD/.build"
             echo ""
             echo "  build all:  qmk userspace-compile"
             echo "  example:    qmk compile -kb mode/m256wh -km mirage"
@@ -104,7 +103,6 @@
 
             export QMK_HOME="${qmkFirmware}"
             export QMK_USERSPACE="$PWD"
-            export BUILD_DIR="$PWD/.build"
             # Use the repo-local qmk wrapper so BUILD_DIR is injected into
             # make and the built firmware is surfaced to the repo root.
             export PATH="$PWD/bin:$PATH"

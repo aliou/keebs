@@ -30,7 +30,7 @@ vendored under `vendor/edthu-wireless/` and applied as a purely-additive patch
 ```
 flake.nix       -- fetches pinned QMK + applies local patches; provides devShell.
 qmk.json        -- external-userspace build targets (one per keyboard/keymap).
-bin/qmk          -- wrapper: injects BUILD_DIR=$PWD/.build + SKIP_GIT=1.
+bin/qmk          -- wrapper: injects BUILD_DIR + SKIP_GIT=1.
 keyboards/       -- our overlay. Keymaps at keyboards/<vendor>/<kb>/keymaps/<km>/.
                    _archive/ holds retired keymaps (no longer in qmk.json).
 patches/         -- 0001: read-only tolerance. 0002: edthu wireless (NEO65).
@@ -61,8 +61,11 @@ just all            # build every target in qmk.json
 qmk compile -kb mode/m256wh -km mirage   # direct
 ```
 
-Final `.bin`/`.hex` land in the repo root. Intermediates go to `$PWD/.build`.
-The `bin/qmk` wrapper injects `BUILD_DIR=$PWD/.build` + `SKIP_GIT=1` (so QMK
+Final `.bin`/`.hex` land in the repo root. Intermediates go to
+`.build/<firmware hash>/`, one directory per firmware tree, so a patch or
+vendor change always rebuilds from scratch (the Nix store tree has fixed
+timestamps that would let make reuse stale objects). The `bin/qmk` wrapper
+injects that `BUILD_DIR` + `SKIP_GIT=1` (so QMK
 doesn't try `git describe` against the read-only, git-less firmware tree --
 any warning that surfaces during a build is real).
 

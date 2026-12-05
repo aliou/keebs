@@ -6,7 +6,8 @@
 # Here the firmware is a read-only nix-store path, so both writes fail.
 #
 # This wrapper:
-#   1. Forces BUILD_DIR to $PWD/.build (writeable) via `qmk -e BUILD_DIR=...`.
+#   1. Forces BUILD_DIR to $PWD/.build/<firmware tree hash> (writeable) via
+#      `qmk -e BUILD_DIR=...`.
 #   2. After a successful build/flash, copies the produced firmware from
 #      .build/ to the repo root (where QMK would normally have put it).
 #
@@ -33,7 +34,16 @@ fi
 # invoke this wrapper outside the devShell, fall back to sane values.
 : "${QMK_HOME:?QMK_HOME must be set (run via `nix develop` or direnv)}"
 : "${QMK_USERSPACE:=$REPO_ROOT}"
-: "${BUILD_DIR:=$REPO_ROOT/.build}"
+# Key the build dir by the firmware store path. The store tree has fixed
+# timestamps, so make would otherwise reuse objects built from an older
+# firmware tree after any patch or vendor change. Older trees' dirs are pruned.
+_tree="$(basename "$QMK_HOME")"
+BUILD_DIR="$REPO_ROOT/.build/${_tree%%-*}"
+if [ -d "$REPO_ROOT/.build" ]; then
+  for _old in "$REPO_ROOT/.build"/*; do
+    [ "$_old" = "$BUILD_DIR" ] || rm -rf "$_old"
+  done
+fi
 export QMK_HOME QMK_USERSPACE BUILD_DIR
 
 run_qmk() {
