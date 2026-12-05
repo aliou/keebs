@@ -282,10 +282,10 @@ index 0000000..63fe01f
 +#define WB32_SPI_USE_QSPI TRUE
 diff --git a/keyboards/neo/neo65_trimode/neo65_trimode.c b/keyboards/neo/neo65_trimode/neo65_trimode.c
 new file mode 100644
-index 0000000..84a0415
+index 0000000..8718899
 --- /dev/null
 +++ b/keyboards/neo/neo65_trimode/neo65_trimode.c
-@@ -0,0 +1,352 @@
+@@ -0,0 +1,359 @@
 +// Copyright 2025 emolitor (github.com/emolitor)
 +// Copyright 2024 Westberry Technology (ChangZhou) Corp., Ltd
 +// SPDX-License-Identifier: GPL-2.0-or-later*/
@@ -454,24 +454,31 @@ index 0000000..84a0415
 +        case DEVS_2G4: {
 +            md_send_devctrl(MD_SND_CMD_DEVCTRL_2G4);
 +            if (reset) {
++                md_send_devctrl(MD_SND_CMD_DEVCTRL_CLEAN);
 +                md_send_devctrl(MD_SND_CMD_DEVCTRL_PAIR);
 +            }
 +        } break;
 +        case DEVS_BT1: {
 +            md_send_devctrl(MD_SND_CMD_DEVCTRL_BT1);
 +            if (reset) {
++                md_send_devctrl(MD_SND_CMD_DEVCTRL_CLEAN);
++                md_send_devinfo(MD_BT_NAME);
 +                md_send_devctrl(MD_SND_CMD_DEVCTRL_PAIR);
 +            }
 +        } break;
 +        case DEVS_BT2: {
 +            md_send_devctrl(MD_SND_CMD_DEVCTRL_BT2);
 +            if (reset) {
++                md_send_devctrl(MD_SND_CMD_DEVCTRL_CLEAN);
++                md_send_devinfo(MD_BT_NAME);
 +                md_send_devctrl(MD_SND_CMD_DEVCTRL_PAIR);
 +            }
 +        } break;
 +        case DEVS_BT3: {
 +            md_send_devctrl(MD_SND_CMD_DEVCTRL_BT3);
 +            if (reset) {
++                md_send_devctrl(MD_SND_CMD_DEVCTRL_CLEAN);
++                md_send_devinfo(MD_BT_NAME);
 +                md_send_devctrl(MD_SND_CMD_DEVCTRL_PAIR);
 +            }
 +        } break;
