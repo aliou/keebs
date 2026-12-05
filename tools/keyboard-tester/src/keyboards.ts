@@ -349,11 +349,14 @@ const DB60_KEYS: readonly KeyDef[] = [
 /**
  * Shared 65% geometry (LAYOUT_65_ansi_blocker, 16u wide). The Mode Mirage
  * (m256wh) and NEO65 (neo65_trimode) use the same physical layout; their
- * keymaps differ only on the FN-Tab key, so we parameterize that one label.
+ * differing FN labels are parameterized.
  *
  * Genealogy marked per our overlays under keyboards/.
  */
-function buildKeys65(tabFn: "USB<->BT1" | undefined): readonly KeyDef[] {
+function buildKeys65(
+  tabFn: "USB<->BT1" | undefined,
+  bt1Reset = false,
+): readonly KeyDef[] {
   return [
     // Row 0 (16u)
     {
@@ -500,7 +503,14 @@ function buildKeys65(tabFn: "USB<->BT1" | undefined): readonly KeyDef[] {
       fnLabel: "Up",
     },
     { id: "65-1-3", row: 1, width: 1, code: "KeyE", baseLabel: "E" },
-    { id: "65-1-4", row: 1, width: 1, code: "KeyR", baseLabel: "R" },
+    {
+      id: "65-1-4",
+      row: 1,
+      width: 1,
+      code: "KeyR",
+      baseLabel: "R",
+      ...(bt1Reset ? { fnLabel: "BT1 pair", fnSub: "hold 3s" } : {}),
+    },
     { id: "65-1-5", row: 1, width: 1, code: "KeyT", baseLabel: "T" },
     { id: "65-1-6", row: 1, width: 1, code: "KeyY", baseLabel: "Y" },
     { id: "65-1-7", row: 1, width: 1, code: "KeyU", baseLabel: "U" },
@@ -739,7 +749,7 @@ export const KEYBOARDS: ReadonlyArray<Keyboard> = [
     name: "NEO65 tri-mode (aliou)",
     size: "65%",
     widthU: 16,
-    keys: buildKeys65("USB<->BT1"),
+    keys: buildKeys65("USB<->BT1", true),
   },
 ];
 

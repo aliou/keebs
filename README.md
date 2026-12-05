@@ -138,6 +138,10 @@ After a write without `-R`, the board stays in DFU mode; reset it out with
 `KC_NXT` walks USB -> BT1 -> BT2 -> BT3 -> 2.4G -> USB, which is more than I
 need; I only pair one host.)
 
+Hold `Fn+R` for at least 3 seconds to reset BT1 pairing and enter pairing
+mode. Forget `NEO65 BT1` on the host, then select the newly-discovered
+keyboard. Use `Fn+Tab` for normal mode changes.
+
 BT pairings live in the CH582F radio's own flash, not the WB32's, so they
 survive a WB32 firmware swap. After reflashing, just `Fn+Tab` back to BT1 and
 it reconnects to the previously-paired Mac.

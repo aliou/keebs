@@ -6,7 +6,7 @@
 // FN layer is minimal: Fn+Tab toggles wireless device between USB and BT1
 // only (the stock code cycles USB -> BT1 -> BT2 -> BT3 -> 2.4G -> USB via
 // KC_NXT, which is way more than I need -- I only pair one host). Fn+B
-// enters DFU. F-keys + nav cluster are the only other non-transparent bits.
+// enters DFU. Hold Fn+R to reset BT1 pairing.
 //
 // BT pairings live in the CH582F radio's own flash, so they survive a WB32
 // firmware swap. After flashing, Fn+Tab back to BT1 and the existing
@@ -111,10 +111,10 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
   // ── FN ────────────────────────────────────────────────────────────────
   // Fn+Tab = toggle USB <-> BT1 (skips BT2/BT3/2.4G).
   // Fn+B   = QK_BOOT (enter WB32 DFU).
-  // Everything else falls through (F-keys + nav/media only).
+  // Fn+R hold = reset BT1 pairing.
   [1] = LAYOUT(
       QK_BOOT,     KC_F1,   KC_F2,   KC_F3,   KC_F4,   KC_F5,   KC_F6,   KC_F7,   KC_F8,   KC_F9,   KC_F10,  KC_F11,  KC_F12,  KC_NO,   KC_DEL,  KC_MUTE,
-      USB_BT1_TOG, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,          KC_VOLU,
+      USB_BT1_TOG, KC_TRNS, KC_TRNS, KC_TRNS, LT(0, KC_BT1), KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,          KC_VOLU,
       KC_TRNS,     KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_NO,   KC_TRNS,          KC_VOLD,
       KC_TRNS,     KC_NO,   KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, QK_BOOT, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS, KC_TRNS,          KC_TRNS, KC_TRNS, KC_MPLY,
       KC_TRNS,     KC_TRNS, KC_TRNS,                            KC_TRNS,                            KC_TRNS, KC_TRNS,          KC_TRNS, KC_TRNS, KC_TRNS
