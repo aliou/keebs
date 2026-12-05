@@ -1,15 +1,10 @@
 # aliou/keebs
 
-My QMK keyboard configurations, built as a **QMK external userspace** without
-forking `qmk_firmware`. The firmware itself is fetched (pinned, read-only,
-with submodules) by a Nix flake -- no fork, no submodule, no checkout step.
-
-Everything is reproducible and self-contained to this directory:
-
-- The `qmk` CLI, the ARM toolchain, and the flashers (`dfu-util`,
-  `wb32-dfu-updater`) come from `nixpkgs`.
-- All QMK state lives under `$PWD` -- nothing is installed globally or in
-  `~/.config/qmk`.
+My QMK keyboard configurations. QMK itself is a pinned, local checkout in
+`.qmk/` (gitignored), managed by `bin/keebs`; nothing is forked or vendored
+as a submodule. Nix provides the toolchain only (`qmk` CLI, ARM GCC,
+`dfu-util`, `wb32-dfu-updater`, `just`, `jq`). All QMK state stays in this
+directory.
 
 ## Keyboards
 
@@ -20,54 +15,38 @@ Everything is reproducible and self-contained to this directory:
 | CannonKeys Bakeneko (DB60 hotswap) | STM32F072 | stm32-dfu | `cannonkeys/db60/hotswap:milky_neko` |
 
 
-The NEO65 is not in upstream QMK. Its tri-mode support (WB32 main MCU talking
-to a CH582F BLE/2.4G radio over UART) comes from `edthu/qmk_firmware#wireless`,
-vendored under `vendor/edthu-wireless/` and applied as a purely-additive patch
-(see `patches/0002-add-edthu-wireless-support.patch`).
+The NEO65 is not in upstream QMK. Its board lives in
+`keyboards/neo/neo65_trimode/` and its WB32 <-> CH582F wireless driver in
+`drivers/wireless/`; both are our own code (see `drivers/wireless/README.md`
+for where it came from). `just setup` links the board folder into `.qmk/`.
 
-## Layout
+## Setup
 
-```
-flake.nix       -- fetches pinned QMK + applies local patches; provides devShell.
-qmk.json        -- external-userspace build targets (one per keyboard/keymap).
-bin/qmk          -- wrapper: injects BUILD_DIR + SKIP_GIT=1.
-keyboards/       -- our overlay. Keymaps at keyboards/<vendor>/<kb>/keymaps/<km>/.
-                   _archive/ holds retired keymaps (no longer in qmk.json).
-patches/         -- 0001: read-only tolerance. 0002: edthu wireless (NEO65).
-vendor/          -- edthu-wireless source (regen base for patch 0002).
-scripts/         -- regen-wireless-patch.sh, ble-scan.swift/.py.
-justfile         -- `just mirage`, `just neo`, `just bakeneko`, `just all`, ...
-tools/keyboard-tester/          -- local switch-tester web app for rebuilding hotswap boards.
-tools/keyboard-latency-tracer/  -- macOS CGEventTap to measure QMK modtap latency.
-```
-
-## First run
-
-Requires Nix with flakes. From the project root:
+Requires Nix with flakes. Run `direnv allow` (or `nix develop`), then:
 
 ```
-direnv allow      # builds/activates the devShell, pins QMK state to $PWD
+just setup        # clone .qmk at the rev in keebs.json, link our keyboards
 ```
 
-Without direnv: `nix develop`.
+`just build` and `just flash` run setup themselves when `.qmk/` is missing
+or on another rev.
 
-## Build
+## Build and flash
+
+Boards are the keys of `keebs.json`: `mirage`, `bakeneko`, `neo`.
 
 ```
-just mirage         # build the Mirage keymap
-just neo            # build the NEO65 aliou keymap
-just bakeneko       # build the Bakeneko milky_neko keymap
-just all            # build every target in qmk.json
-qmk compile -kb mode/m256wh -km mirage   # direct
+just build                 # every board
+just build neo             # one board, default keymap
+just build neo bt_soak     # another keymap
+just flash neo             # rebuild if stale, wait for DFU, flash
+just clean                 # .qmk/.build and *.bin/*.hex/*.uf2 here
 ```
 
-Final `.bin`/`.hex` land in the repo root. Intermediates go to
-`.build/<firmware hash>/`, one directory per firmware tree, so a patch or
-vendor change always rebuilds from scratch (the Nix store tree has fixed
-timestamps that would let make reuse stale objects). The `bin/qmk` wrapper
-injects that `BUILD_DIR` + `SKIP_GIT=1` (so QMK
-doesn't try `git describe` against the read-only, git-less firmware tree --
-any warning that surfaces during a build is real).
+Images land in the repo root as `<keyboard>_<keymap>.bin`. `just flash`
+prints the board's DFU entry steps from `keebs.json`, waits for the
+bootloader, and flashes with `qmk flash` (STM32 boards) or
+`wb32-dfu-updater_cli -t` (NEO65).
 
 ## Flash
 
@@ -77,11 +56,7 @@ any warning that surfaces during a build is real).
    tap the top-left grave (`` ` ``) key, or hold `MO(1)` and tap `B`. Both
    are bound to `QK_BOOT` on layer 1.
 2. Confirm: `dfu-util -l` shows `Found DFU: [0483:df11]`.
-3. Flash:
-   ```
-   just mirage-flash
-   # or: qmk flash -kb mode/m256wh -km mirage
-   ```
+3. Flash: `just flash mirage`.
 
 ### Bakeneko (CannonKeys DB60 hotswap) -- STM32 DFU
 
@@ -96,12 +71,7 @@ any warning that surfaces during a build is real).
    - (Bootmagic Lite is also enabled, so holding the top-left key on plug-in
      jumps to the bootloader too -- needs a switch there.)
 2. Confirm: `dfu-util -l` shows `Found DFU: [0483:df11]`.
-3. Flash:
-   ```
-   just bakeneko-flash-auto   # compile + wait for DFU + flash
-   just bakeneko-flash
-   # or: qmk flash -kb cannonkeys/db60/hotswap -km milky_neko
-   ```
+3. Flash: `just flash bakeneko`.
 
 ### NEO65 -- WB32 DFU
 
@@ -119,8 +89,8 @@ In either case, verify with `wb32-dfu-updater_cli -l` -- it should show
 `Found DFU: [342d:dfa0]`. Then flash:
 
 ```
-just neo-flash
-# or: wb32-dfu-updater_cli -t -s 0x08000000 -D neo_neo65_trimode_aliou.bin
+just flash neo
+# by hand: wb32-dfu-updater_cli -t -s 0x08000000 -D neo_neo65_trimode_aliou.bin -R
 ```
 
 The `-t` (toolbox mode) flag is **required**. Without it the WB32's flash
@@ -146,7 +116,7 @@ BT pairings live in the CH582F radio's own flash, not the WB32's, so they
 survive a WB32 firmware swap. After reflashing, just `Fn+Tab` back to BT1 and
 it reconnects to the previously-paired Mac.
 
-Indicator LEDs (Esc, Q/W/E/R, Caps) are driven by edthu's state machine in
+Indicator LEDs (Esc, Q/W/E/R, Caps) are driven by the state machine in
 `neo65_trimode.c` and show the current wireless mode + connection state --
 they are not QMK RGB/LED-matrix controllable. The Caps Lock LED (PA8) is
 auto-driven from host caps-lock state via `keyboard.json`'s `indicators`
@@ -154,21 +124,14 @@ block. There is no per-key RGB on this PCB.
 
 ## Updating QMK firmware
 
-Bump `rev` in `flake.nix` to a new upstream commit
-(<https://github.com/qmk/qmk_firmware/commits/master>). Set `hash` back to
-`pkgs.lib.fakeHash`, run `direnv reload` -- nix will fail and print the
-correct new hash; paste it in. `direnv reload` again and commit `flake.lock`
-and `flake.nix`.
-
-The local patches in `patches/` may need re-generating if surrounding
-upstream lines change. Patch 0001 (read-only tolerance) might fail to apply;
-patch 0002 (edthu wireless) is purely additive so it can't bitrot, but if you
-pull a newer wireless commit from edthu, regenerate with
-`scripts/regen-wireless-patch.sh`.
+Set `qmk.rev` in `keebs.json` to a new upstream commit or release tag
+commit, then `just setup` and `just build`. Our NEO65 code builds against
+QMK's public APIs, so fix any compile errors in `keyboards/neo/` or
+`drivers/wireless/` directly.
 
 ## Archived keyboards
 
-Retired keymaps live in `keyboards/_archive/` and are excluded from `qmk.json`
+Retired keymaps live in `keyboards/_archive/` and are not listed in `keebs.json`
 build targets:
 
 | Keyboard | MCU | Bootloader | Build target |

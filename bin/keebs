@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# Build and flash the boards listed in keebs.json against a local QMK
+# checkout in .qmk/. Usage: bin/keebs setup | build [board] [keymap] |
+# flash <board> [keymap] | clean
+set -euo pipefail
+
+root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+config="$root/keebs.json"
+qmk_dir="$root/.qmk"
+export QMK_HOME="$qmk_dir" QMK_USERSPACE="$root"
+
+cfg() { jq -er "$1" "$config"; }
+die() { echo "keebs: $*" >&2; exit 1; }
+head_rev() { git -C "$qmk_dir" rev-parse -q --verify HEAD 2>/dev/null || true; }
+
+setup() {
+  local rev
+  rev=$(cfg .qmk.rev)
+  if [ ! -d "$qmk_dir/.git" ]; then
+    git init -q "$qmk_dir"
+    git -C "$qmk_dir" remote add origin "$(cfg .qmk.repo)"
+  fi
+  if [ "$(head_rev)" != "$rev" ]; then
+    git -C "$qmk_dir" fetch -q --depth 1 origin "$rev"
+    git -C "$qmk_dir" -c advice.detachedHead=false checkout -q --force "$rev"
+  fi
+  git -C "$qmk_dir" submodule -q update --init --recursive --depth 1
+  for link in $(cfg '.links[]'); do
+    mkdir -p "$(dirname "$qmk_dir/$link")"
+    ln -sfn "$root/$link" "$qmk_dir/$link"
+    grep -qxF "/$link" "$qmk_dir/.git/info/exclude" || echo "/$link" >>"$qmk_dir/.git/info/exclude"
+  done
+}
+
+ensure_setup() {
+  [ "$(head_rev)" = "$(cfg .qmk.rev)" ] || { setup; return; }
+  for link in $(cfg '.links[]'); do [ -L "$qmk_dir/$link" ] || { setup; return; }; done
+}
+
+field() { cfg ".boards[\"$1\"].$2"; }
+
+check_board() {
+  jq -e --arg b "$1" '.boards | has($b)' "$config" >/dev/null ||
+    die "unknown board '$1' (have: $(cfg '.boards | keys | join(" ")'))"
+}
+
+build_one() {
+  local name=$1 keymap=${2:-}
+  check_board "$name"
+  qmk compile -kb "$(field "$name" keyboard)" -km "${keymap:-$(field "$name" keymap)}"
+}
+
+build() {
+  ensure_setup
+  if [ $# -eq 0 ]; then
+    for name in $(cfg '.boards | keys[]'); do build_one "$name"; done
+  else
+    build_one "$@"
+  fi
+}
+
+wait_dfu() {
+  echo "==> Put the keyboard in DFU (bootloader) mode now: $1"
+  echo "==> Waiting for the bootloader to appear..."
+  until "${@:2}" 2>&1 | grep -q "Found DFU"; do sleep 1; done
+}
+
+flash() {
+  [ $# -ge 1 ] || die "usage: flash <board> [keymap]"
+  local name=$1 keymap kb image out
+  check_board "$name"
+  keymap=${2:-$(field "$name" keymap)}
+  kb=$(field "$name" keyboard)
+  build "$name" "$keymap"
+  case "$(field "$name" flasher)" in
+    qmk)
+      wait_dfu "$(field "$name" dfu)" dfu-util -l
+      qmk flash -kb "$kb" -km "$keymap"
+      ;;
+    wb32)
+      image="$root/${kb//\//_}_$keymap.bin"
+      wait_dfu "$(field "$name" dfu)" wb32-dfu-updater_cli -l
+      out=$(wb32-dfu-updater_cli -t -s 0x08000000 -D "$image")
+      echo "$out"
+      grep -q "Download completed" <<<"$out" || die "flash did not write (no 'Download completed')"
+      wb32-dfu-updater_cli -R >/dev/null
+      ;;
+    *) die "unknown flasher for '$name'" ;;
+  esac
+}
+
+clean() {
+  rm -rf "$qmk_dir/.build" "$root/.build"
+  rm -f "$root"/*.bin "$root"/*.hex "$root"/*.uf2 "$qmk_dir"/*.bin "$qmk_dir"/*.hex "$qmk_dir"/*.uf2
+}
+
+cmd=${1:-}
+shift || true
+case "$cmd" in
+  setup | build | flash | clean) "$cmd" "$@" ;;
+  *) die "usage: keebs setup | build [board] [keymap] | flash <board> [keymap] | clean" ;;
+esac

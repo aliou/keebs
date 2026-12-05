@@ -2,7 +2,7 @@
 
 After a USB -> BT1 switch, the NEO65 sometimes never reconnected to the
 Mac: Q blinked slowly, the radio kept advertising, and only a re-pair
-brought it back. The cause was in the vendored edthu wireless code, not the
+brought it back. The cause was in the edthu wireless code (now `drivers/wireless/`), not the
 CH582F radio or macOS pairing data.
 
 ## Failure chain
@@ -69,6 +69,7 @@ UART frame, and takes commands over raw HID, including DFU entry. With it,
 only the USB cable and battery switch need a person.
 
 ```sh
+just build neo bt_soak                                          # -> neo_neo65_trimode_bt_soak.bin
 nix develop -c scripts/neo65-bt-soak.sh /tmp/neo65.log          # capture, keep running
 scripts/neo65-run.sh /tmp/neo65.log IMAGE.bin 60 4000 150      # flash, run, summarize
 scripts/neo65-trace-summary.py /tmp/neo65.log.run              # per-cycle detail
@@ -79,7 +80,3 @@ scripts/neo65-trace-summary.py /tmp/neo65.log.run              # per-cycle detai
 - `scripts/neo65-remote-flash.sh`: DFU over raw HID, then flash with `-t`.
 - `scripts/ble-connect.py`: makes macOS connect once so each run starts from
   the same host state. Test setup only.
-
-Comparing builds of different vendor code requires separate firmware trees.
-`bin/qmk` keys `.build/` by the firmware tree's store hash, so each patch
-or vendor change gets a fresh build directory automatically.

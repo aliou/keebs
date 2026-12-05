@@ -1,5 +1,5 @@
 WIRELESS_ENABLE ?= yes
-WIRELESS_DIR = $(TOP_DIR)/keyboards/neo/wireless
+WIRELESS_DIR := $(QMK_USERSPACE)/drivers/wireless
 
 ifeq ($(strip $(WIRELESS_ENABLE)), yes)
     OPT_DEFS += -DWIRELESS_ENABLE -DNO_USB_STARTUP_CHECK

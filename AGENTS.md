@@ -1,34 +1,29 @@
 # aliou/keebs
 
-QMK external userspace: `keyboards/` overlays a pinned, read-only copy of
-upstream `qmk_firmware` fetched by `flake.nix`. Read this before touching
-build, flash, or patch logic. Keyboards, DFU entry steps, and the firmware
-update procedure are in `README.md`; dated investigations are indexed in
+QMK keyboards built against a local, pinned `qmk_firmware` checkout in
+`.qmk/` (gitignored). `bin/keebs` owns that checkout and every build and
+flash; `keebs.json` lists the QMK rev, the boards, and the repo folders
+linked into the checkout. Nix only provides the toolchain. Keyboards and
+DFU entry steps are in `README.md`; dated investigations are indexed in
 `docs/README.md`.
 
-## Firmware and patches
+## Firmware source
 
-- Never fork `qmk_firmware` or add it as a submodule. Firmware changes go
-  through `patches/`.
-- Custom (non-upstream) keyboards such as the NEO65 ship through
-  `patches/0002`, not the `keyboards/` overlay. Patch 0002 must stay purely
-  additive (new files only, no edits to `quantum/` or `tmk_core/`) so it
-  cannot bitrot. Regenerate it with `scripts/regen-wireless-patch.sh` from
-  `vendor/edthu-wireless/`; do not hand-edit it.
-- `patches/0001` uses make's `-` prefix only on the firmware-root copy steps
-  that fail against the read-only store. Do not widen it: every other build
-  error must stay visible.
+- Never fork `qmk_firmware`, add it as a submodule, or edit files inside
+  `.qmk/`; `just setup` resets it to the pinned rev.
+- The NEO65 and its wireless driver are our own code:
+  `keyboards/neo/neo65_trimode/` is the board (linked into `.qmk/`),
+  `drivers/wireless/` is the WB32 <-> CH582F driver it includes. A new
+  non-upstream keyboard folder needs an entry in `keebs.json` `links`.
+- Never write to `~/.config/qmk` or `~/Library/Application Support/qmk`.
 
-## Environment
+## Build and flash
 
-All QMK state is pinned to `$PWD` by the flake devShell (via direnv or
-`nix develop`). Never write to `~/.config/qmk` or
-`~/Library/Application Support/qmk`. `bin/qmk` injects `BUILD_DIR` and
-`SKIP_GIT=1`, so any warning during a build is real.
-
-Build and flash through `just` (`just --list`). Prefer the `*-flash-auto`
-recipes: they compile, wait for DFU, and flash in one step. DFU entry is a
-physical action; give the user the steps from `README.md`.
+Use `just build [board] [keymap]` and `just flash <board> [keymap]`;
+boards are the keys of `keebs.json`. Flash rebuilds first, waits for the
+bootloader, and flashes. DFU entry is a physical action; give the user
+the `dfu` text from `keebs.json`. `just clean` removes intermediates and
+images.
 
 ## NEO65 flashing
 

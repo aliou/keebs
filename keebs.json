@@ -1,0 +1,27 @@
+{
+  "qmk": {
+    "repo": "https://github.com/qmk/qmk_firmware.git",
+    "rev": "80973aa0b5413e9a5bbbf9293507f39e870f9aa3"
+  },
+  "links": ["keyboards/neo/neo65_trimode"],
+  "boards": {
+    "mirage": {
+      "keyboard": "mode/m256wh",
+      "keymap": "mirage",
+      "flasher": "qmk",
+      "dfu": "Hold MO(1) and tap grave (top-left) or B."
+    },
+    "bakeneko": {
+      "keyboard": "cannonkeys/db60/hotswap",
+      "keymap": "milky_neko",
+      "flasher": "qmk",
+      "dfu": "Unplug, flip the back PCB switch 0 -> 1, plug in. Or hold MO(1)+B for 500 ms."
+    },
+    "neo": {
+      "keyboard": "neo/neo65_trimode",
+      "keymap": "aliou",
+      "flasher": "wb32",
+      "dfu": "Press Fn+B. Stock firmware: battery switch OFF, unplug, hold Fn+Esc while plugging in, release after 3 s."
+    }
+  }
+}

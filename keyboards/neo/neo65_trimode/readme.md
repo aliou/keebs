@@ -7,11 +7,7 @@ by the manufacturer and reverse engineered by probing the hardware directly.
 
 
 ## Flashing a new firmware
-Hold ESCAPE [0,0] to enter bootloader mode while inserting the USB cable into
-the keyboard. Then run the following to flash the firmware.
-```shell
-qmk flash -kb neo/neo65_trimode -km default
-```
+Run `just flash neo` from the repo root; it prints the DFU entry steps.
 
 
 ## Quirks
