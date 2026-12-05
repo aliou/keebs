@@ -2142,7 +2142,7 @@ index 0000000..ea08630
 +bool smsg_is_busy(void);
 diff --git a/keyboards/neo/wireless/transport.c b/keyboards/neo/wireless/transport.c
 new file mode 100644
-index 0000000..09bb8d5
+index 0000000..3220532
 --- /dev/null
 +++ b/keyboards/neo/wireless/transport.c
 @@ -0,0 +1,167 @@
@@ -2225,12 +2225,12 @@ index 0000000..09bb8d5
 +
 +    switch (transport) {
 +        case TRANSPORT_USB: {
-+            usb_transport_enable(true);
 +            wls_transport_enable(false);
++            usb_transport_enable(true);
 +        } break;
 +        case TRANSPORT_WLS: {
-+            wls_transport_enable(true);
 +            usb_transport_enable(false);
++            wls_transport_enable(true);
 +        } break;
 +        default:
 +            break;
