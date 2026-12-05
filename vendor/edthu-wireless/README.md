@@ -34,6 +34,18 @@ re-sync:
   firmware rev only defines the new names, so without these renames they
   fail to compile with `-Wimplicit-function-declaration`. Applied via sed
   in-place to the vendored files.
+- `keyboards/neo/wireless/transport.c`: `set_transport()` disables the old
+  transport before enabling the new one.
+- `keyboards/neo/wireless/wireless.c` / `wireless.h`: reports sent while
+  disconnected call `wireless_reselect()`, which re-sends the device select
+  at most every `WLS_RESELECT_INTERVAL` (5 s).
+- `keyboards/neo/wireless/module.c`: the UART retry counter is no longer
+  reset on each ACK timeout, so retries stop after `MD_SEND_PKT_RETRY`.
+- `keyboards/neo/neo65_trimode/neo65_trimode.c`: the NKRO override returns
+  through `wireless_reselect()` when disconnected, and pairing sends
+  `CLEAN` (plus the name for BT slots) before `PAIR`.
+
+See `docs/2026-12-05-neo65-bt-reconnect/README.md` for why.
 
 ## How to update
 
