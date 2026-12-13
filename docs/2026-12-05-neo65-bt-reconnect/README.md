@@ -62,6 +62,25 @@ A residual encryption failure about 0.3 s into some reconnects comes from
 the radio; macOS retries it within 20 ms. The radio's own 30-minute sleep
 was not tested.
 
+## Possible reconnect failure after moving out of range
+
+On Dec 12, 2026 at 22:51 local time, after repeated link drops, the Mac saw
+the NEO65 at −88 dBm. `bluetoothd` logged `encryption timeout`, `Will not
+retry`, removal of `HasBuiltinServices`, then `Cancelling Unused`. The Mac
+slept overnight. On Dec 13 the keyboard was advertising; an explicit Mac
+connection restored typing with the existing pairing. Weak signal is a
+possible trigger. Neither sleep nor a recurrence of the USB-switch bug was
+established.
+
+**Next natural recurrence:** before plugging in USB, forcing a connection,
+or resetting pairing, capture `bluetoothd` events for NEO65 BT1. Check
+`pmset -g log` for sleep around the disconnect. To test range separately
+from sleep, leave the keyboard at the desk and keep the Mac awake on a
+trip out of range and back. On return, tap Shift once, wait five seconds,
+and test typing. Record whether the Mac saw the keyboard, attempted a
+reconnect, and accepted input without intervention. This test has not yet
+been run.
+
 ## Test harness
 
 The `bt_soak` keymap runs automated cycles, records every WB32 <-> CH582F
